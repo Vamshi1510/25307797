@@ -1,0 +1,106 @@
+1. Project Description:
+This is a project. We must cite appropriate sources used in their work (using the IEEE style). You are required to choose an
+area of interest to develop a web application using technologies of your own choice.
+In this project, the developed application must exhibit the traits and qualities of a secure web application. How the qualities of an enterpriselevel application have been achieved should be clearly documented. The rationale behind decisions made with regard to the various aspects of
+the project (e.g., choice of technology, choice of development methodology, choice of testing strategy) should also be clearly documented,
+especially from the security perspective.
+Main Task: Develop a basic web application that incorporates the following requirements:
+• Support CRUD (Create, Read, Update, Delete) functions
+• Include various layers such as storage (database) and view (user interface).
+• Include multiple roles/types of users; at least 2 users with different privileges.
+
+
+There are three main deliverables associated with the final submission of the project:
+1. A working secure web application: The application's code must be uploaded to a GitHub repository with README Documentation, and a public link
+must be shared in the repor
+ A technical report: The report must be delivered as a Word or PDF file with the name: “StudentID_Project.docx”. 
+
+The technical report must address all the specified aspects: Link to your GitHub repository and video presentation on the front page that
+includes your name, student ID, and project title. Further, the report should include the following:
+1. Introduction (Background and Aims)
+2. Software Development Methodology you have employed
+3. Requirements (e.g., use case diagram, functional and non-functional requirements related to the working of the application and security
+aspects)
+4. Design and architecture (e.g., threat modelling using DFDs, abuse cases, misuse cases; GUI),
+5. Implementation
+6. Testing
+7. Conclusion
+8. References
+9. Appendices.
+The overall page limit for the main body of the report is five pages, excluding the Project Cover Sheet, AI Declaration, reference section, and
+appendices. There is no limit on the reference and appendices sections. It is required to download the template from Moodle and use it to write
+the report. Do not change anything in the template (use Times New Roman, a font size of 11 for the main content, and 12 for the section
+heading, and margins of 0.5 on each side)
+
+Marks for this project will be assigned based on effective achievement in terms of:
+1. Specification of the application considering security requirements.
+2. Secure Architecture, Secure design, and Secure application development.
+3. Critical assessment of technologies utilized.
+4. Critical assessment and implementation of testing strategies,
+5. Critical assessment and implementation of development methodologies
+6. Security considerations in each phase of the software development process.
+Final project marks will be allocated as follows:
+• Video Demo (10%)
+Add the link to your presentation video in the report. Your video should be a maximum of 7 minutes in total. Your presentation must cover the
+following:
+Open your GitHub repository and launch the application
+o Demonstrate the main functional features of the application (e.g., log in & perform some tasks).
+o Clear demonstration of the various security considerations implemented in the application to prevent/mitigate vulnerabilities (e.g., showing
+the application is not vulnerable to SQL injection, … etc.).
+o A walkthrough of the code and database implementation.
+• Executive Summary (5%)
+You must begin your project report with an Executive Summary that encapsulates the most important aspects of your work. This section should
+provide a clear, high-level overview of the project’s objectives, key security improvements, and the primary contributions made by the learner. By
+focusing on the outcomes of threat modelling, testing, and critical security features implemented, the Executive Summary should allow readers to
+understand the overall impact and security posture of the application without needing to review the full report. It should highlight what makes the
+project significant in advancing the web application's security strength. Briefly describe the web application's background and purpose, and its
+value.
+• Security Requirements (10%)
+Comprehensively explain the minimum security requirements for the application that will allow it to be secure once deployed on the internet.
+Include at least 3-5 unique security requirements; some examples of categories for secure Web development include (not an exhaustive list)
+Authentication, Authorization, Session Management, Data Validation, Error Handling, Auditing and Logging, Configuration, and Testing.
+• Design & Architecture (15%)
+Describe the system architecture and components used in your system, illustrating them with architectural diagrams to clarify security
+considerations for the components. You should produce architectural diagrams, such as Data Flow Diagrams (DFD) or Component Diagrams, or
+other Secure UML diagrams, to show the structure and flow of your application.
+• Implementation (25%)
+Describe the technology used to develop your web application (justify your decisions) and, as needed, the main algorithms/classes/functions used
+in the code. Consider showing and explaining interesting code snippets where appropriate. Ensure that your overall contributions are clearly
+highlighted in the main README file of the GitHub repository.
+• Testing (10%)
+Conducting Functional and Static Application Security Testing (SAST) is a must. Explain how this testing was done, describe some test cases, and
+what the review uncovered. Conduct and document tests for 3 major security features, explaining the testing process, results, and any identified
+areas for improvement. You do not need to fix the issues found in the testing part (as long as those issues are not related to the security aspects
+you are implementing in the project).
+• References and Appendices (5%)
+Please include references throughout your document where appropriate. See here for a guide on referencing from the NCI library. Use the IEEE
+referencing style in the References section. The appendices section should contain information supplementary to the report's main body. Include
+screenshots of the project and any other necessary information. In this section, provide a table of the planned security requirements and indicate
+which ones you could implement (or a percentage of completion).
+
+Example:
+Requirement ID Requirement Status Percentage of Completion
+1 Input validation in Login/Sign up Completed 100
+2 Password hashing In-progress 80
+3 ……………. …………. …..
+• GitHub Repository with REGULAR COMMIT history and README (10%)
+A regular commit history is expected in the GitHub repository. Each student is required to include a detailed README.md file in their GitHub
+repository. This README should provide a clear and concise overview of the project, including its structure, setup instructions, usage, and security
+improvements. The README should cover:
+o Project Title and Overview - Describe the application's primary purpose, what it does, and its main security focus.
+o Features and Security Objectives - List the major functionalities (e.g., user registration, login, search) and highlight the security improvements
+made (e.g., SQL injection prevention, secure session handling, input validation).
+o Project Structure - Provide an overview of the repository structure, including folders and important files. Explain the purpose of each folder
+and main files, so readers understand the organization of the code.
+o Setup and Installation Instructions - Include step-by-step instructions on installing dependencies, configuring settings, and installing the
+application locally.
+o Usage Guidelines - Explain how to use and interact with the application's key features. Provide brief instructions on navigating the app (e.g.,
+registering, logging in, searching) and any important notes on functionality.
+o Security Improvements - Highlight specific security features implemented to address vulnerabilities. Summarize the key security
+improvements made throughout the project.
+o Testing Process - Document the testing process and tools to validate the application's security. Include testing tools and a summary of key
+findings from testing.
+o Contributions and References - Credit any original used frameworks or libraries, … etc.
+• Overall project submission quality (10%)
+The following points will be considered in the Video Presentation, Report, and GitHub Repository: Usage of the template for the report, Structure and
+Organization, Content Quality, Visual Elements, Originality, and Creativity.

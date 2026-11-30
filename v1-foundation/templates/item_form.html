@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Add listing · PantryShare v1{% endblock %}
+{% block content %}
+<section class="panel narrow">
+  <h1>Add food listing</h1>
+  <form method="post">
+    <label for="name">Food name</label>
+    <input id="name" name="name" required>
+    <label for="quantity">Quantity</label>
+    <input id="quantity" name="quantity" type="number" step="0.01" required>
+    <label for="unit">Unit</label>
+    <input id="unit" name="unit" required>
+    <label for="location">Pickup location</label>
+    <input id="location" name="location" required>
+    <label for="best_before">Best-before date</label>
+    <input id="best_before" name="best_before" type="date" required>
+    <label for="notes">Notes (optional)</label>
+    <textarea id="notes" name="notes" rows="3"></textarea>
+    <button type="submit">Create listing</button>
+  </form>
+  <p><a href="{{ url_for('index') }}">Back to listings</a></p>
+</section>
+{% endblock %}

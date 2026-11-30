@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="hero">
+  <div>
+    <h1>Food available to share</h1>
+    <p>Basic community food-rescue inventory (Version 1).</p>
+  </div>
+  <a class="button" href="{{ url_for('create_item') }}">Add a listing</a>
+</section>
+{% if items %}
+  <div class="cards">
+    {% for item in items %}
+      <article class="card">
+        <p class="eyebrow">Best before {{ item['best_before'] }}</p>
+        <h2>{{ item['name'] }}</h2>
+        <p class="quantity">{{ item['quantity'] }} {{ item['unit'] }}</p>
+        <p><strong>Pickup:</strong> {{ item['location'] }}</p>
+        {% if item['notes'] %}<p>{{ item['notes'] }}</p>{% endif %}
+      </article>
+    {% endfor %}
+  </div>
+{% else %}
+  <p class="empty">No food listings yet.</p>
+{% endif %}
+{% endblock %}
