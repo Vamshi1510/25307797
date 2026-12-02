@@ -1,26 +1,27 @@
-# PantryShare: Version 2 (Storage and CRUD)
+# PantryShare: Version 3 (Authentication)
 
-PantryShare is a community food-rescue inventory web application. Version 2 focuses on persistent storage and full CRUD (Create, Read, Update, Delete) operations backed by SQLite.
+PantryShare is a community food-rescue inventory web application. Version 3 introduces user authentication, adaptive password hashing, and protected session cookies.
 
-## Version 2 Scope
+## Version 3 Scope
 
-The application runs directly from the repository root. This version stores food listings in SQLite and supports creating, viewing, editing, searching, and deleting listings. SQL statements use bound parameters.
+The application runs directly from the repository root. This milestone adds account creation via Flask CLI commands (`create-user` and `seed-demo`), password verification using Werkzeug adaptive hashes, generic login error messages, and session cookie configuration. Inventory access requires login.
 
 ## Included Files
 
 - `VERSION.md`: Milestone goals and next steps.
-- `SECURITY.md`: Data validation and SQL injection prevention notes.
-- `app.py`: Flask application and database setup commands.
+- `SECURITY.md`: Authentication and session security notes.
+- `app.py`: Flask application, authentication, inventory CRUD, and database setup commands.
 - `templates/` and `static/`: HTML templates and CSS.
-- `tests/test_app.py`: CRUD and search tests.
+- `tests/test_app.py`: Authentication and protected-access test.
 - `requirements.txt`: Runtime Python dependency (`Flask`).
 - `requirements-dev.txt`: Development and SAST dependencies (`bandit`).
-- `instance/pantryshare.sqlite`: Initialized SQLite database with an empty `items` table.
+- `instance/pantryshare.sqlite`: Initialized SQLite database with empty `users` and `items` tables.
 
-## Database Schema Highlights
+## Authentication Design
 
-- `items`: Stores `id`, `name`, `quantity`, `unit`, `location`, `best_before`, `notes`, and `updated_at`.
-- An index on `best_before` supports date-based listing order.
+- Accounts are provisioned through CLI commands rather than open public registration.
+- Passwords are never stored in plaintext.
+- Failed logins return a generic message so attackers cannot tell whether a username exists.
 
 ## Running the Application
 
@@ -36,7 +37,9 @@ python -m flask --app app seed-demo
 python -m flask --app app run
 ```
 
-Open http://127.0.0.1:5000. Add a listing, search for it, edit it, then delete it. Listings persist in SQLite across restarts. The example environment file is a reference. Flask does not load it automatically in this setup.
+Open http://127.0.0.1:5000 and sign in using a demo username and the randomly generated password printed by `seed-demo`. Run `seed-demo` only once per database. To provision another account, run `python -m flask --app app create-user` and follow the prompts.
+
+The example environment file is a reference. Flask does not load it automatically in this setup.
 
 ## Testing
 
@@ -46,4 +49,4 @@ python -m unittest discover -s tests -v
 
 ## Limitations
 
-This is a development milestone, not a production-ready application. Authentication, role-based access, CSRF protection, and comprehensive field validation are not implemented in V2.
+This is a development milestone, not a production-ready application. Role values are stored, but role-based permissions, CSRF protection, login timing equalization, and comprehensive field validation are not implemented in V3.

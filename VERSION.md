@@ -1,9 +1,9 @@
-# Version 2 — Storage and CRUD
+# Version 3 — Authentication
 
-**Goal:** replace transient demo data with a SQLite-backed inventory.
+**Goal:** identify users before granting access to the application.
 
-The final implementation uses a relational schema and parameterized statements for create, read, update, and delete operations. Input validation, limits, and database constraints are added so malformed listings are rejected at the server boundary.
+Accounts are created through Flask CLI commands, not open public registration. Passwords are stored as adaptive hashes; login failures use a generic response, and session cookies are configured with HTTP-only and SameSite protections.
 
-**Demonstrate:** create, edit, search, and delete a listing, then restart the app and confirm that the stored data remains.
+**Demonstrate:** sign in as the seeded coordinator and volunteer, and verify that the stored database contains password hashes rather than passwords.
 
-**Next:** introduce distinct accounts and safely stored passwords.
+**Next:** enforce role-based permissions on every write route.

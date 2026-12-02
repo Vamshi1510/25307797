@@ -3,13 +3,20 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}PantryShare v2{% endblock %}</title>
+  <title>{% block title %}PantryShare v3{% endblock %}</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
   <header class="site-header">
-    <a class="brand" href="{{ url_for('index') }}">PantryShare</a>
-    <nav><a href="{{ url_for('create_item') }}">Add listing</a></nav>
+    <a class="brand" href="{{ url_for('index') if current_user else url_for('login') }}">PantryShare</a>
+    {% if current_user %}
+      <nav>
+        <span>{{ current_user['username'] }} · {{ current_user['role'] }}</span>
+        <form method="post" action="{{ url_for('logout') }}">
+          <button type="submit" class="link-button">Sign out</button>
+        </form>
+      </nav>
+    {% endif %}
   </header>
   <main>
     {% with messages = get_flashed_messages() %}
@@ -21,6 +28,6 @@
     {% endwith %}
     {% block content %}{% endblock %}
   </main>
-  <footer>PantryShare v2 Storage and CRUD</footer>
+  <footer>PantryShare v3 Authentication</footer>
 </body>
 </html>

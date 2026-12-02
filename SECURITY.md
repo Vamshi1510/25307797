@@ -1,14 +1,15 @@
-# PantryShare Security Notes: Version 2 (Storage and CRUD)
+# PantryShare Security Notes: Version 3 (Authentication)
 
-This milestone addresses data storage integrity and SQL injection prevention.
+This milestone adds identity verification and protects session cookies.
 
 ## Security Controls in This Milestone
 
-| ID | Requirement | Status in v2 |
+| ID | Requirement | Status in v3 |
 |---|---|---|
-| SR-3 | Use parameterized SQL for all reads, inserts, updates, and deletes | Designed |
-| SR-3b | Validate field types, numeric ranges, ISO dates, and string lengths on the server | Designed |
+| SR-1 | Hash passwords with Werkzeug adaptive hashing (`generate_password_hash` / `check_password_hash`) | Designed |
+| SR-1b | Use a dummy hash check when a username is missing to reduce timing differences | Designed |
+| SR-6a | Set `HttpOnly` and `SameSite=Lax` on session cookies | Designed |
 
-## Threat Focus: SQL Injection
+## Demonstration Idea
 
-String concatenation in SQL queries allows attackers to alter query logic through login, search, or form fields. Every query in PantryShare uses `?` placeholders with bound parameters, and the database layer enforces type and range checks.
+Try signing in with an invalid username or a quote-based string like `' OR '1'='1`. The login fails with a generic error, and the `users` table only holds password hashes.
