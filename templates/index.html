@@ -4,9 +4,11 @@
   <div>
     <p class="eyebrow">Less waste, more community</p>
     <h1>Food available to share</h1>
-    <p>Search, create, edit, and delete surplus food listings (Version 2).</p>
+    <p>Coordinators manage listings; volunteers can browse available food (Version 4).</p>
   </div>
-  <a class="button" href="{{ url_for('create_item') }}">Add a listing</a>
+  {% if current_user['role'] == 'coordinator' %}
+    <a class="button" href="{{ url_for('create_item') }}">Add a listing</a>
+  {% endif %}
 </section>
 <form class="search" method="get" action="{{ url_for('index') }}">
   <label for="q">Search food or location</label>
@@ -22,12 +24,14 @@
         <p class="quantity">{{ item['quantity']|round(2) }} {{ item['unit'] }}</p>
         <p><strong>Pickup:</strong> {{ item['location'] }}</p>
         {% if item['notes'] %}<p>{{ item['notes'] }}</p>{% endif %}
-        <div class="actions">
-          <a href="{{ url_for('edit_item', item_id=item['id']) }}">Edit</a>
-          <form method="post" action="{{ url_for('delete_item', item_id=item['id']) }}">
-            <button class="danger" type="submit">Delete</button>
-          </form>
-        </div>
+        {% if current_user['role'] == 'coordinator' %}
+          <div class="actions">
+            <a href="{{ url_for('edit_item', item_id=item['id']) }}">Edit</a>
+            <form method="post" action="{{ url_for('delete_item', item_id=item['id']) }}">
+              <button class="danger" type="submit">Delete</button>
+            </form>
+          </div>
+        {% endif %}
       </article>
     {% endfor %}
   </div>

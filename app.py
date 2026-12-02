@@ -74,6 +74,16 @@ def create_app(test_config: dict[str, Any] | None = None) -> Flask:
 
         return wrapped  # type: ignore[return-value]
 
+    def coordinator_required(view: F) -> F:
+        @wraps(view)
+        @login_required
+        def wrapped(*args: Any, **kwargs: Any) -> Any:
+            if g.user["role"] != "coordinator":
+                abort(403)
+            return view(*args, **kwargs)
+
+        return wrapped  # type: ignore[return-value]
+
     @app.get("/")
     @login_required
     def index() -> str:
@@ -118,7 +128,7 @@ def create_app(test_config: dict[str, Any] | None = None) -> Flask:
         return redirect(url_for("login"))
 
     @app.route("/items/new", methods=("GET", "POST"))
-    @login_required
+    @coordinator_required
     def create_item() -> str | Any:
         if request.method == "POST":
             name = request.form.get("name", "").strip()
@@ -139,7 +149,7 @@ def create_app(test_config: dict[str, Any] | None = None) -> Flask:
         return render_template("item_form.html", item=None)
 
     @app.route("/items/<int:item_id>/edit", methods=("GET", "POST"))
-    @login_required
+    @coordinator_required
     def edit_item(item_id: int) -> str | Any:
         db = get_db()
         item = db.execute("SELECT * FROM items WHERE id = ?", (item_id,)).fetchone()
@@ -163,7 +173,7 @@ def create_app(test_config: dict[str, Any] | None = None) -> Flask:
         return render_template("item_form.html", item=item)
 
     @app.post("/items/<int:item_id>/delete")
-    @login_required
+    @coordinator_required
     def delete_item(item_id: int) -> Any:
         db = get_db()
         cursor = db.execute("DELETE FROM items WHERE id = ?", (item_id,))

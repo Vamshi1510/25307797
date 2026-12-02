@@ -1,9 +1,9 @@
-# Version 3 — Authentication
+# Version 4 — Role-Based Access
 
-**Goal:** identify users before granting access to the application.
+**Goal:** make the two user types meaningfully different.
 
-Accounts are created through Flask CLI commands, not open public registration. Passwords are stored as adaptive hashes; login failures use a generic response, and session cookies are configured with HTTP-only and SameSite protections.
+Coordinators can manage food listings. Volunteers can view them but cannot create, edit, or delete them. Permissions are checked in server-side route handlers, so hiding a button is not treated as an access control.
 
-**Demonstrate:** sign in as the seeded coordinator and volunteer, and verify that the stored database contains password hashes rather than passwords.
+**Demonstrate:** submit a write request while signed in as a volunteer and confirm that the server denies it.
 
-**Next:** enforce role-based permissions on every write route.
+**Next:** add CSRF defenses and tighten validation.

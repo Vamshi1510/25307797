@@ -1,27 +1,26 @@
-# PantryShare: Version 3 (Authentication)
+# PantryShare: Version 4 (Role-Based Access)
 
-PantryShare is a community food-rescue inventory web application. Version 3 introduces user authentication, adaptive password hashing, and protected session cookies.
+PantryShare is a community food-rescue inventory web application. Version 4 enforces Role-Based Access Control (RBAC) between `coordinator` and `volunteer` accounts.
 
-## Version 3 Scope
+## Version 4 Scope
 
-The application runs directly from the repository root. This milestone adds account creation via Flask CLI commands (`create-user` and `seed-demo`), password verification using Werkzeug adaptive hashes, generic login error messages, and session cookie configuration. Inventory access requires login.
+The application runs directly from the repository root. This milestone enforces server-side authorization checks so only coordinators can create, edit, or delete listings, while volunteers have read-only access.
 
 ## Included Files
 
 - `VERSION.md`: Milestone goals and next steps.
-- `SECURITY.md`: Authentication and session security notes.
-- `app.py`: Flask application, authentication, inventory CRUD, and database setup commands.
+- `SECURITY.md`: Authorization and broken access control notes.
+- `app.py`: Flask application, authentication, role checks, inventory CRUD, and database setup commands.
 - `templates/` and `static/`: HTML templates and CSS.
-- `tests/test_app.py`: Authentication and protected-access test.
+- `tests/test_app.py`: Role-based access tests.
 - `requirements.txt`: Runtime Python dependency (`Flask`).
 - `requirements-dev.txt`: Development and SAST dependencies (`bandit`).
 - `instance/pantryshare.sqlite`: Initialized SQLite database with empty `users` and `items` tables.
 
-## Authentication Design
+## Role Matrix
 
-- Accounts are provisioned through CLI commands rather than open public registration.
-- Passwords are never stored in plaintext.
-- Failed logins return a generic message so attackers cannot tell whether a username exists.
+- **Coordinator:** View listings, create listings, edit listings, delete listings.
+- **Volunteer:** View and search listings only. Direct requests to write routes return HTTP `403 Forbidden`.
 
 ## Running the Application
 
@@ -49,4 +48,4 @@ python -m unittest discover -s tests -v
 
 ## Limitations
 
-This is a development milestone, not a production-ready application. Role values are stored, but role-based permissions, CSRF protection, login timing equalization, and comprehensive field validation are not implemented in V3.
+This is a development milestone, not a production-ready application. Audit logging, CSRF protection, login timing equalization, and comprehensive field validation are not implemented in V4.
