@@ -1,9 +1,9 @@
-# Version 5 — Request Protection
+# Version 6 — Monitoring
 
-**Goal:** defend state-changing browser requests and validate data consistently.
+**Goal:** make suspicious or important activity easier to detect.
 
-All POST requests require a session-bound CSRF token. Listing fields have explicit type, date, and length validation; user-provided text is rendered through Jinja autoescaping.
+Repeated failed logins are throttled by normalized username and a hash of the client address. Successful inventory changes create small audit events containing the actor, action, record ID, and time—but not passwords or submitted form contents.
 
-**Demonstrate:** remove a form token and submit again; the server rejects the request. Enter markup in a listing note and verify it is displayed as text.
+**Demonstrate:** generate repeated failed logins and inspect the database’s `login_attempts` table; make a listing change and inspect the coordinator audit page.
 
-**Next:** add login throttling and a useful, privacy-conscious audit trail.
+**Next:** complete browser-facing response hardening and deployment guidance.

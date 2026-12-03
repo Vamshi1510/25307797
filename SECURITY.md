@@ -1,16 +1,16 @@
-# PantryShare Security Notes: Version 5 (Request Protection)
+# PantryShare Security Notes: Version 6 (Monitoring)
 
-This milestone secures browser-initiated POST requests and prevents stored XSS.
+This milestone adds abuse detection and accountability without logging sensitive data.
 
 ## Security Controls in This Milestone
 
-| ID | Requirement | Status in v5 |
+| ID | Requirement | Status in v6 |
 |---|---|---|
-| SR-4 | Validate a session-bound `csrf_token` on every POST request using `hmac.compare_digest` | Implemented |
-| SR-3c | Reject invalid quantities, dates, and oversized fields on the server | Implemented |
-| SR-4b | Rely on Jinja autoescaping so HTML/script tags in listing fields render as plain text | Implemented |
+| SR-5 | Throttle repeated failed logins (5 attempts per 15-minute window, 15-minute lockout) | Implemented |
+| SR-5b | Hash client IP addresses before storing them in `login_attempts` | Implemented |
+| SR-5c | Record coordinator create, update, and delete actions in `audit_log` without passwords or form contents | Implemented |
 
 ## Demonstration Idea
 
-1. Submit any POST form without `csrf_token` and observe HTTP `400`.
-2. Save a listing note containing `<script>alert(1)</script>` and verify it displays literally as text rather than executing.
+1. Enter wrong passwords five times in a row to trigger the temporary lockout.
+2. Sign in as `demo-coordinator`, create or edit a listing, and open the **Audit events** page to view the recorded event.

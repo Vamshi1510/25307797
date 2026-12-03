@@ -1,26 +1,26 @@
-# PantryShare: Version 5 (Request Protection)
+# PantryShare: Version 6 (Monitoring)
 
-PantryShare is a community food-rescue inventory web application. Version 5 protects state-changing requests against Cross-Site Request Forgery (CSRF) and Cross-Site Scripting (XSS).
+PantryShare is a community food-rescue inventory web application. Version 6 adds login throttling and a privacy-conscious audit log.
 
-## Version 5 Scope
+## Version 6 Scope
 
-The application runs directly from the repository root. This milestone adds session-bound CSRF tokens compared in constant time (`hmac.compare_digest`), server-side input validation, and Jinja autoescaping for rendered output.
+The application runs directly from the repository root. This milestone adds login throttling in `login_attempts` (keyed by normalized username and hashed client address) and inventory audit tracking in `audit_log`.
 
 ## Included Files
 
 - `VERSION.md`: Milestone goals and next steps.
-- `SECURITY.md`: CSRF, XSS, and input validation notes.
-- `app.py`: Flask application, request protection, authentication, role checks, and inventory CRUD.
+- `SECURITY.md`: Throttling and audit logging notes.
+- `app.py`: Flask application, login throttling, audit logging, authentication, and inventory CRUD.
 - `templates/` and `static/`: HTML templates and CSS.
-- `tests/test_app.py`: Request protection and validation tests.
+- `tests/test_app.py`: Login throttling test.
 - `requirements.txt`: Runtime Python dependency (`Flask`).
 - `requirements-dev.txt`: Development and SAST dependencies (`bandit`).
-- `instance/pantryshare.sqlite`: Initialized SQLite database with empty `users` and `items` tables.
+- `instance/pantryshare.sqlite`: Initialized SQLite database with empty users, items, login attempts, and audit log tables.
 
 ## Role Matrix
 
-- **Coordinator:** View, create, edit, and delete listings.
-- **Volunteer:** View and search listings only. Direct requests to write routes return HTTP `403 Forbidden` when accompanied by a valid CSRF token.
+- **Coordinator:** View and manage listings and view audit events.
+- **Volunteer:** View and search listings only.
 
 ## Running the Application
 
@@ -48,4 +48,4 @@ python -m unittest discover -s tests -v
 
 ## Limitations
 
-This is a development milestone, not a production-ready application. Audit logging, login throttling, and login timing equalization are not implemented in V5.
+This is a development milestone, not a production-ready application. Browser-facing response hardening and deployment guidance are planned for the next milestone.

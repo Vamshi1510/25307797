@@ -1,9 +1,11 @@
 from __future__ import annotations
 
+import hashlib
 import hmac
 import os
 import secrets
 import sqlite3
+import time
 from datetime import date, datetime, timezone
 from functools import wraps
 from pathlib import Path
@@ -25,6 +27,9 @@ from werkzeug.security import check_password_hash, generate_password_hash
 
 F = TypeVar("F", bound=Callable[..., Any])
 ALLOWED_ROLES = {"coordinator", "volunteer"}
+LOGIN_WINDOW_SECONDS = 15 * 60
+LOGIN_MAX_ATTEMPTS = 5
+LOGIN_LOCK_SECONDS = 15 * 60
 
 
 def create_app(test_config: dict[str, Any] | None = None) -> Flask:
@@ -120,15 +125,55 @@ def create_app(test_config: dict[str, Any] | None = None) -> Flask:
         if request.method == "POST":
             username = request.form.get("username", "").strip().lower()
             password = request.form.get("password", "")
-            user = get_db().execute(
+            if not username or len(username) > 64 or len(password) > 256:
+                flash("Invalid credentials or temporary lockout.")
+                return render_template("login.html"), 401
+
+            db = get_db()
+            now = int(time.time())
+            address_key = hashlib.sha256(
+                (request.remote_addr or "unknown").encode("utf-8")
+            ).hexdigest()
+            attempt = db.execute(
+                "SELECT attempts, window_started_at, locked_until "
+                "FROM login_attempts WHERE username = ? AND address_key = ?",
+                (username, address_key),
+            ).fetchone()
+            locked = bool(attempt and attempt["locked_until"] > now)
+            user = db.execute(
                 "SELECT id, username, password_hash, role FROM users WHERE username = ?",
                 (username,),
             ).fetchone()
-            if user and check_password_hash(user["password_hash"], password):
+            password_ok = bool(user and check_password_hash(user["password_hash"], password))
+
+            if not locked and user and password_ok:
+                db.execute(
+                    "DELETE FROM login_attempts WHERE username = ? AND address_key = ?",
+                    (username, address_key),
+                )
+                db.commit()
                 session.clear()
                 session["user_id"] = user["id"]
                 return redirect(url_for("index"))
-            flash("Invalid username or password.")
+
+            if attempt and attempt["window_started_at"] + LOGIN_WINDOW_SECONDS > now:
+                attempts = attempt["attempts"] + 1
+                window_started_at = attempt["window_started_at"]
+            else:
+                attempts = 1
+                window_started_at = now
+            locked_until = now + LOGIN_LOCK_SECONDS if attempts >= LOGIN_MAX_ATTEMPTS else 0
+            db.execute(
+                "INSERT INTO login_attempts "
+                "(username, address_key, attempts, window_started_at, locked_until) "
+                "VALUES (?, ?, ?, ?, ?) "
+                "ON CONFLICT(username, address_key) DO UPDATE SET "
+                "attempts = excluded.attempts, window_started_at = excluded.window_started_at, "
+                "locked_until = excluded.locked_until",
+                (username, address_key, attempts, window_started_at, locked_until),
+            )
+            db.commit()
+            flash("Invalid credentials or temporary lockout.")
             return render_template("login.html"), 401
         return render_template("login.html")
 
@@ -147,11 +192,12 @@ def create_app(test_config: dict[str, Any] | None = None) -> Flask:
                 flash(error)
                 return render_template("item_form.html", item=None), 400
             db = get_db()
-            db.execute(
+            cursor = db.execute(
                 "INSERT INTO items (name, quantity, unit, location, best_before, notes, "
                 "created_by, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
                 (*values, g.user["id"], utc_now()),
             )
+            record_audit(db, "item_created", cursor.lastrowid)
             db.commit()
             flash("Food listing created.")
             return redirect(url_for("index"))
@@ -174,6 +220,7 @@ def create_app(test_config: dict[str, Any] | None = None) -> Flask:
                 "best_before = ?, notes = ?, updated_at = ? WHERE id = ?",
                 (*values, utc_now(), item_id),
             )
+            record_audit(db, "item_updated", item_id)
             db.commit()
             flash("Food listing updated.")
             return redirect(url_for("index"))
@@ -186,9 +233,20 @@ def create_app(test_config: dict[str, Any] | None = None) -> Flask:
         cursor = db.execute("DELETE FROM items WHERE id = ?", (item_id,))
         if cursor.rowcount == 0:
             abort(404)
+        record_audit(db, "item_deleted", item_id)
         db.commit()
         flash("Food listing deleted.")
         return redirect(url_for("index"))
+
+    @app.get("/audit")
+    @coordinator_required
+    def audit() -> str:
+        events = get_db().execute(
+            "SELECT audit_log.action, audit_log.item_id, audit_log.created_at, users.username "
+            "FROM audit_log JOIN users ON users.id = audit_log.actor_id "
+            "ORDER BY audit_log.id DESC LIMIT 100"
+        ).fetchall()
+        return render_template("audit.html", events=events)
 
     @app.cli.command("init-db")
     def init_db_command() -> None:
@@ -247,6 +305,7 @@ def get_db() -> sqlite3.Connection:
         g.db = sqlite3.connect(str(current_app.config["DATABASE"]))
         g.db.row_factory = sqlite3.Row
         g.db.execute("PRAGMA foreign_keys = ON")
+        g.db.execute("PRAGMA busy_timeout = 5000")
     return g.db
 
 
@@ -275,7 +334,23 @@ def init_db(database: str) -> None:
                 created_by INTEGER NOT NULL REFERENCES users(id),
                 updated_at TEXT NOT NULL
             );
+            CREATE TABLE IF NOT EXISTS audit_log (
+                id INTEGER PRIMARY KEY,
+                actor_id INTEGER NOT NULL REFERENCES users(id),
+                action TEXT NOT NULL,
+                item_id INTEGER,
+                created_at TEXT NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS login_attempts (
+                username TEXT NOT NULL,
+                address_key TEXT NOT NULL,
+                attempts INTEGER NOT NULL,
+                window_started_at INTEGER NOT NULL,
+                locked_until INTEGER NOT NULL DEFAULT 0,
+                PRIMARY KEY (username, address_key)
+            );
             CREATE INDEX IF NOT EXISTS idx_items_best_before ON items(best_before);
+            CREATE INDEX IF NOT EXISTS idx_audit_log_created_at ON audit_log(created_at);
             """
         )
         connection.commit()
@@ -309,6 +384,13 @@ def validate_item_form() -> tuple[tuple[str, float, str, str, str, str] | None, 
     if len(notes) > 500:
         return None, "Notes must be 500 characters or fewer."
     return (name, quantity, unit, location, best_before, notes), None
+
+
+def record_audit(db: sqlite3.Connection, action: str, item_id: int) -> None:
+    db.execute(
+        "INSERT INTO audit_log (actor_id, action, item_id, created_at) VALUES (?, ?, ?, ?)",
+        (g.user["id"], action, item_id, utc_now()),
+    )
 
 
 def utc_now() -> str:
