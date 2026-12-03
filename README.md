@@ -1,26 +1,26 @@
-# PantryShare: Version 4 (Role-Based Access)
+# PantryShare: Version 5 (Request Protection)
 
-PantryShare is a community food-rescue inventory web application. Version 4 enforces Role-Based Access Control (RBAC) between `coordinator` and `volunteer` accounts.
+PantryShare is a community food-rescue inventory web application. Version 5 protects state-changing requests against Cross-Site Request Forgery (CSRF) and Cross-Site Scripting (XSS).
 
-## Version 4 Scope
+## Version 5 Scope
 
-The application runs directly from the repository root. This milestone enforces server-side authorization checks so only coordinators can create, edit, or delete listings, while volunteers have read-only access.
+The application runs directly from the repository root. This milestone adds session-bound CSRF tokens compared in constant time (`hmac.compare_digest`), server-side input validation, and Jinja autoescaping for rendered output.
 
 ## Included Files
 
 - `VERSION.md`: Milestone goals and next steps.
-- `SECURITY.md`: Authorization and broken access control notes.
-- `app.py`: Flask application, authentication, role checks, inventory CRUD, and database setup commands.
+- `SECURITY.md`: CSRF, XSS, and input validation notes.
+- `app.py`: Flask application, request protection, authentication, role checks, and inventory CRUD.
 - `templates/` and `static/`: HTML templates and CSS.
-- `tests/test_app.py`: Role-based access tests.
+- `tests/test_app.py`: Request protection and validation tests.
 - `requirements.txt`: Runtime Python dependency (`Flask`).
 - `requirements-dev.txt`: Development and SAST dependencies (`bandit`).
 - `instance/pantryshare.sqlite`: Initialized SQLite database with empty `users` and `items` tables.
 
 ## Role Matrix
 
-- **Coordinator:** View listings, create listings, edit listings, delete listings.
-- **Volunteer:** View and search listings only. Direct requests to write routes return HTTP `403 Forbidden`.
+- **Coordinator:** View, create, edit, and delete listings.
+- **Volunteer:** View and search listings only. Direct requests to write routes return HTTP `403 Forbidden` when accompanied by a valid CSRF token.
 
 ## Running the Application
 
@@ -48,4 +48,4 @@ python -m unittest discover -s tests -v
 
 ## Limitations
 
-This is a development milestone, not a production-ready application. Audit logging, CSRF protection, login timing equalization, and comprehensive field validation are not implemented in V4.
+This is a development milestone, not a production-ready application. Audit logging, login throttling, and login timing equalization are not implemented in V5.

@@ -1,14 +1,16 @@
 {% extends "base.html" %}
-{% block title %}Sign in · PantryShare v3{% endblock %}
+{% block title %}Sign in · PantryShare{% endblock %}
 {% block content %}
 <section class="panel narrow">
   <p class="eyebrow">Community food rescue</p>
   <h1>Sign in to PantryShare</h1>
+  <p>Coordinators manage listings; volunteers can browse available food.</p>
   <form method="post" action="{{ url_for('login') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
     <label for="username">Username</label>
-    <input id="username" name="username" autocomplete="username" required>
+    <input id="username" name="username" autocomplete="username" maxlength="64" required>
     <label for="password">Password</label>
-    <input id="password" name="password" type="password" autocomplete="current-password" required>
+    <input id="password" name="password" type="password" autocomplete="current-password" maxlength="256" required>
     <button type="submit">Sign in</button>
   </form>
 </section>

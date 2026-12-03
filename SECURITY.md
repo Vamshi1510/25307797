@@ -1,14 +1,16 @@
-# PantryShare Security Notes: Version 4 (Role-Based Access)
+# PantryShare Security Notes: Version 5 (Request Protection)
 
-This milestone prevents broken access control (privilege escalation) between volunteers and coordinators.
+This milestone secures browser-initiated POST requests and prevents stored XSS.
 
 ## Security Controls in This Milestone
 
-| ID | Requirement | Status in v4 |
+| ID | Requirement | Status in v5 |
 |---|---|---|
-| SR-2 | Enforce `@coordinator_required` on every listing write route on the server | Implemented |
-| SR-2b | Hide coordinator-only buttons in templates for volunteers as a UI convenience, not as a security boundary | Implemented |
+| SR-4 | Validate a session-bound `csrf_token` on every POST request using `hmac.compare_digest` | Implemented |
+| SR-3c | Reject invalid quantities, dates, and oversized fields on the server | Implemented |
+| SR-4b | Rely on Jinja autoescaping so HTML/script tags in listing fields render as plain text | Implemented |
 
 ## Demonstration Idea
 
-Sign in as `demo-volunteer` and manually navigate or send a request to `/items/new`. The server rejects the request with HTTP `403`.
+1. Submit any POST form without `csrf_token` and observe HTTP `400`.
+2. Save a listing note containing `<script>alert(1)</script>` and verify it displays literally as text rather than executing.

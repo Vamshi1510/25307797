@@ -1,9 +1,9 @@
-# Version 4 — Role-Based Access
+# Version 5 — Request Protection
 
-**Goal:** make the two user types meaningfully different.
+**Goal:** defend state-changing browser requests and validate data consistently.
 
-Coordinators can manage food listings. Volunteers can view them but cannot create, edit, or delete them. Permissions are checked in server-side route handlers, so hiding a button is not treated as an access control.
+All POST requests require a session-bound CSRF token. Listing fields have explicit type, date, and length validation; user-provided text is rendered through Jinja autoescaping.
 
-**Demonstrate:** submit a write request while signed in as a volunteer and confirm that the server denies it.
+**Demonstrate:** remove a form token and submit again; the server rejects the request. Enter markup in a listing note and verify it is displayed as text.
 
-**Next:** add CSRF defenses and tighten validation.
+**Next:** add login throttling and a useful, privacy-conscious audit trail.
