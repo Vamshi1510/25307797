@@ -1,18 +1,18 @@
-# PantryShare: Version 6 (Monitoring)
+# PantryShare: Version 7 (Web Hardening)
 
-PantryShare is a community food-rescue inventory web application. Version 6 adds login throttling and a privacy-conscious audit log.
+PantryShare is a community food-rescue inventory web application. Version 7 applies defense-in-depth HTTP response headers and deployment configuration boundaries.
 
-## Version 6 Scope
+## Version 7 Scope
 
-The application runs directly from the repository root. This milestone adds login throttling in `login_attempts` (keyed by normalized username and hashed client address) and inventory audit tracking in `audit_log`.
+The application runs directly from the repository root. This milestone adds Content Security Policy (CSP), clickjacking protection, MIME-sniffing protection, cache control, request size limits, and HTTPS cookie flags (`COOKIE_SECURE=1`).
 
 ## Included Files
 
 - `VERSION.md`: Milestone goals and next steps.
-- `SECURITY.md`: Throttling and audit logging notes.
-- `app.py`: Flask application, login throttling, audit logging, authentication, and inventory CRUD.
+- `SECURITY.md`: HTTP header and deployment hardening notes.
+- `app.py`: Flask application, security headers, authentication, and inventory CRUD.
 - `templates/` and `static/`: HTML templates and CSS.
-- `tests/test_app.py`: Login throttling test.
+- `tests/test_app.py`: Functional and security tests.
 - `requirements.txt`: Runtime Python dependency (`Flask`).
 - `requirements-dev.txt`: Development and SAST dependencies (`bandit`).
 - `instance/pantryshare.sqlite`: Initialized SQLite database with empty users, items, login attempts, and audit log tables.
@@ -38,7 +38,7 @@ python -m flask --app app run
 
 Open http://127.0.0.1:5000 and sign in using a demo username and the randomly generated password printed by `seed-demo`. Run `seed-demo` only once per database. To provision another account, run `python -m flask --app app create-user` and follow the prompts.
 
-The example environment file is a reference. Flask does not load it automatically in this setup.
+The example environment file is a reference. Flask does not load it automatically in this setup. Set `COOKIE_SECURE=1` when serving over HTTPS; the local HTTP demo uses the default value of `0`.
 
 ## Testing
 
@@ -48,4 +48,4 @@ python -m unittest discover -s tests -v
 
 ## Limitations
 
-This is a development milestone, not a production-ready application. Browser-facing response hardening and deployment guidance are planned for the next milestone.
+This is a development milestone, not a production-ready application. Use a persistent secret key and configure HTTPS and secure cookies for deployment.

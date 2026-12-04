@@ -1,9 +1,9 @@
-# Version 6 — Monitoring
+# Version 7 — Web Hardening
 
-**Goal:** make suspicious or important activity easier to detect.
+**Goal:** apply defense-in-depth to browser responses and deployment configuration.
 
-Repeated failed logins are throttled by normalized username and a hash of the client address. Successful inventory changes create small audit events containing the actor, action, record ID, and time—but not passwords or submitted form contents.
+Responses include a Content Security Policy, frame protection, MIME-sniffing protection, and a restrictive referrer policy. Session cookies use HTTP-only and SameSite=Lax settings; HTTPS deployments can enable the Secure cookie flag. The app has an explicit local-demo versus production configuration boundary.
 
-**Demonstrate:** generate repeated failed logins and inspect the database’s `login_attempts` table; make a listing change and inspect the coordinator audit page.
+**Demonstrate:** inspect response headers in browser developer tools and check that `COOKIE_SECURE=1` is set when serving over HTTPS.
 
-**Next:** complete browser-facing response hardening and deployment guidance.
+**Next:** verify the final behavior with automated functional and security regression tests.

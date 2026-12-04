@@ -26,6 +26,8 @@ from flask import (
 from werkzeug.security import check_password_hash, generate_password_hash
 
 F = TypeVar("F", bound=Callable[..., Any])
+BASE_DIR = Path(__file__).resolve().parent
+DUMMY_PASSWORD_HASH = generate_password_hash(secrets.token_urlsafe(32))
 ALLOWED_ROLES = {"coordinator", "volunteer"}
 LOGIN_WINDOW_SECONDS = 15 * 60
 LOGIN_MAX_ATTEMPTS = 5
@@ -40,8 +42,11 @@ def create_app(test_config: dict[str, Any] | None = None) -> Flask:
             "PANTRYSHARE_DATABASE",
             str(Path(app.instance_path) / "pantryshare.sqlite"),
         ),
+        COOKIE_SECURE=os.environ.get("COOKIE_SECURE", "0") == "1",
+        MAX_CONTENT_LENGTH=16 * 1024,
         SESSION_COOKIE_HTTPONLY=True,
         SESSION_COOKIE_SAMESITE="Lax",
+        SESSION_COOKIE_SECURE=os.environ.get("COOKIE_SECURE", "0") == "1",
     )
     if test_config:
         app.config.update(test_config)
@@ -64,8 +69,22 @@ def create_app(test_config: dict[str, Any] | None = None) -> Flask:
         if request.method == "POST":
             submitted = request.form.get("csrf_token", "")
             expected = session.get("csrf_token", "")
-            if not expected or not submitted or not hmac.compare_digest(expected, submitted):
+            if not expected or not submitted or not hmac.compare_digest(
+                expected, submitted
+            ):
                 abort(400, description="Invalid or missing CSRF token.")
+
+    @app.after_request
+    def add_security_headers(response: Any) -> Any:
+        response.headers["Content-Security-Policy"] = (
+            "default-src 'self'; base-uri 'self'; form-action 'self'; "
+            "frame-ancestors 'none'; object-src 'none'"
+        )
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["X-Frame-Options"] = "DENY"
+        response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+        response.headers["Cache-Control"] = "no-store"
+        return response
 
     @app.teardown_appcontext
     def close_db(_error: BaseException | None = None) -> None:
@@ -106,15 +125,21 @@ def create_app(test_config: dict[str, Any] | None = None) -> Flask:
             abort(400, description="Search must be 80 characters or fewer.")
         if query:
             items = get_db().execute(
-                "SELECT id, name, quantity, unit, location, best_before, notes "
-                "FROM items WHERE name LIKE ? OR location LIKE ? "
-                "ORDER BY best_before, name",
+                """
+                SELECT id, name, quantity, unit, location, best_before, notes
+                FROM items
+                WHERE name LIKE ? OR location LIKE ?
+                ORDER BY best_before, name
+                """,
                 (f"%{query}%", f"%{query}%"),
             ).fetchall()
         else:
             items = get_db().execute(
-                "SELECT id, name, quantity, unit, location, best_before, notes "
-                "FROM items ORDER BY best_before, name"
+                """
+                SELECT id, name, quantity, unit, location, best_before, notes
+                FROM items
+                ORDER BY best_before, name
+                """
             ).fetchall()
         return render_template("index.html", items=items, query=query)
 
@@ -135,8 +160,11 @@ def create_app(test_config: dict[str, Any] | None = None) -> Flask:
                 (request.remote_addr or "unknown").encode("utf-8")
             ).hexdigest()
             attempt = db.execute(
-                "SELECT attempts, window_started_at, locked_until "
-                "FROM login_attempts WHERE username = ? AND address_key = ?",
+                """
+                SELECT attempts, window_started_at, locked_until
+                FROM login_attempts
+                WHERE username = ? AND address_key = ?
+                """,
                 (username, address_key),
             ).fetchone()
             locked = bool(attempt and attempt["locked_until"] > now)
@@ -144,7 +172,9 @@ def create_app(test_config: dict[str, Any] | None = None) -> Flask:
                 "SELECT id, username, password_hash, role FROM users WHERE username = ?",
                 (username,),
             ).fetchone()
-            password_ok = bool(user and check_password_hash(user["password_hash"], password))
+            password_ok = check_password_hash(
+                user["password_hash"] if user else DUMMY_PASSWORD_HASH, password
+            )
 
             if not locked and user and password_ok:
                 db.execute(
@@ -164,12 +194,15 @@ def create_app(test_config: dict[str, Any] | None = None) -> Flask:
                 window_started_at = now
             locked_until = now + LOGIN_LOCK_SECONDS if attempts >= LOGIN_MAX_ATTEMPTS else 0
             db.execute(
-                "INSERT INTO login_attempts "
-                "(username, address_key, attempts, window_started_at, locked_until) "
-                "VALUES (?, ?, ?, ?, ?) "
-                "ON CONFLICT(username, address_key) DO UPDATE SET "
-                "attempts = excluded.attempts, window_started_at = excluded.window_started_at, "
-                "locked_until = excluded.locked_until",
+                """
+                INSERT INTO login_attempts
+                    (username, address_key, attempts, window_started_at, locked_until)
+                VALUES (?, ?, ?, ?, ?)
+                ON CONFLICT(username, address_key) DO UPDATE SET
+                    attempts = excluded.attempts,
+                    window_started_at = excluded.window_started_at,
+                    locked_until = excluded.locked_until
+                """,
                 (username, address_key, attempts, window_started_at, locked_until),
             )
             db.commit()
@@ -193,8 +226,12 @@ def create_app(test_config: dict[str, Any] | None = None) -> Flask:
                 return render_template("item_form.html", item=None), 400
             db = get_db()
             cursor = db.execute(
-                "INSERT INTO items (name, quantity, unit, location, best_before, notes, "
-                "created_by, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                """
+                INSERT INTO items
+                    (name, quantity, unit, location, best_before, notes,
+                     created_by, updated_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                """,
                 (*values, g.user["id"], utc_now()),
             )
             record_audit(db, "item_created", cursor.lastrowid)
@@ -216,8 +253,12 @@ def create_app(test_config: dict[str, Any] | None = None) -> Flask:
                 flash(error)
                 return render_template("item_form.html", item=item), 400
             db.execute(
-                "UPDATE items SET name = ?, quantity = ?, unit = ?, location = ?, "
-                "best_before = ?, notes = ?, updated_at = ? WHERE id = ?",
+                """
+                UPDATE items
+                SET name = ?, quantity = ?, unit = ?, location = ?,
+                    best_before = ?, notes = ?, updated_at = ?
+                WHERE id = ?
+                """,
                 (*values, utc_now(), item_id),
             )
             record_audit(db, "item_updated", item_id)
@@ -242,9 +283,13 @@ def create_app(test_config: dict[str, Any] | None = None) -> Flask:
     @coordinator_required
     def audit() -> str:
         events = get_db().execute(
-            "SELECT audit_log.action, audit_log.item_id, audit_log.created_at, users.username "
-            "FROM audit_log JOIN users ON users.id = audit_log.actor_id "
-            "ORDER BY audit_log.id DESC LIMIT 100"
+            """
+            SELECT audit_log.action, audit_log.item_id, audit_log.created_at,
+                   users.username
+            FROM audit_log JOIN users ON users.id = audit_log.actor_id
+            ORDER BY audit_log.id DESC
+            LIMIT 100
+            """
         ).fetchall()
         return render_template("audit.html", events=events)
 
@@ -259,7 +304,7 @@ def create_app(test_config: dict[str, Any] | None = None) -> Flask:
     def create_user_command(username: str, role: str) -> None:
         normalized = username.strip().lower()
         if not normalized or len(normalized) > 64:
-            raise click.ClickException("Username must be 1-64 characters.")
+            raise click.ClickException("Username must be 1–64 characters.")
         password = click.prompt("Password", hide_input=True, confirmation_prompt=True)
         if len(password) < 12:
             raise click.ClickException("Password must contain at least 12 characters.")
@@ -289,24 +334,31 @@ def create_app(test_config: dict[str, Any] | None = None) -> Flask:
                 )
             except sqlite3.IntegrityError as exc:
                 db.rollback()
-                raise click.ClickException("Demo accounts already exist.") from exc
+                raise click.ClickException(
+                    "Demo accounts already exist; refusing to replace them."
+                ) from exc
             demo_accounts.append((username, password))
         db.commit()
         for username, password in demo_accounts:
             click.echo(f"{username}: {password}")
+        click.echo("Save these generated demo passwords; they will not be shown again.")
 
     return app
 
 
 def get_db() -> sqlite3.Connection:
     if "db" not in g:
-        from flask import current_app
-
-        g.db = sqlite3.connect(str(current_app.config["DATABASE"]))
+        g.db = sqlite3.connect(current_app_database())
         g.db.row_factory = sqlite3.Row
         g.db.execute("PRAGMA foreign_keys = ON")
         g.db.execute("PRAGMA busy_timeout = 5000")
     return g.db
+
+
+def current_app_database() -> str:
+    from flask import current_app
+
+    return str(current_app.config["DATABASE"])
 
 
 def init_db(database: str) -> None:
@@ -349,8 +401,10 @@ def init_db(database: str) -> None:
                 locked_until INTEGER NOT NULL DEFAULT 0,
                 PRIMARY KEY (username, address_key)
             );
-            CREATE INDEX IF NOT EXISTS idx_items_best_before ON items(best_before);
-            CREATE INDEX IF NOT EXISTS idx_audit_log_created_at ON audit_log(created_at);
+            CREATE INDEX IF NOT EXISTS idx_items_best_before
+                ON items(best_before);
+            CREATE INDEX IF NOT EXISTS idx_audit_log_created_at
+                ON audit_log(created_at);
             """
         )
         connection.commit()
