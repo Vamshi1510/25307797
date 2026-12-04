@@ -1,9 +1,9 @@
-# Version 7 — Web Hardening
+# Version 8: Final Build
 
-**Goal:** apply defense-in-depth to browser responses and deployment configuration.
+**Goal:** deliver the complete PantryShare demonstration application.
 
-Responses include a Content Security Policy, frame protection, MIME-sniffing protection, and a restrictive referrer policy. Session cookies use HTTP-only and SameSite=Lax settings; HTTPS deployments can enable the Secure cookie flag. The app has an explicit local-demo versus production configuration boundary.
+This version combines persistent inventory CRUD, coordinator/volunteer roles, password hashing, CSRF validation, input validation, login throttling, audit events, hardened response headers, setup instructions, and automated tests. It is the only version in this project intended to be run as the final build.
 
-**Demonstrate:** inspect response headers in browser developer tools and check that `COOKIE_SECURE=1` is set when serving over HTTPS.
+**Acceptance checks:** run the setup instructions in the root README; test both roles; try a failed CSRF submission and quote-based login input; run the test suite; inspect the response security headers.
 
-**Next:** verify the final behavior with automated functional and security regression tests.
+See [SECURITY.md](SECURITY.md) for security requirements, architecture, test cases, and limitations.
